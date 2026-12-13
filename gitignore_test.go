@@ -1449,6 +1449,10 @@ func TestMatchTrailingSpacesEdgeCases(t *testing.T) {
 		{"multiple escaped spaces", "hello\\ \\ ", "hello  ", true},
 		{"multiple escaped spaces no match short", "hello\\ \\ ", "hello ", false},
 
+		{"even backslashes do not escape space", "a\\\\ ", "a\\", true},
+		{"even backslashes strip space", "a\\\\ ", "a\\ ", false},
+		{"odd backslashes escape space", "a\\\\\\  ", "a\\ ", true},
+
 		// Trailing tabs preserved (git only strips spaces, not tabs)
 		{"trailing tab preserved", "hello\t", "hello\t", true},
 		{"trailing tab not stripped", "hello\t", "hello", false},
