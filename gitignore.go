@@ -579,13 +579,15 @@ func (m *Matcher) addPatterns(data []byte, dir, source string) {
 }
 
 // trimTrailingSpaces removes unescaped trailing spaces per gitignore spec.
-// Tabs are not stripped (git only strips spaces). A backslash before a space
-// escapes it, so "foo\ " keeps the trailing "\ ".
+// Only an odd run of backslashes escapes a space.
 func trimTrailingSpaces(s string) string {
 	i := len(s)
 	for i > 0 && s[i-1] == ' ' {
-		if i >= 2 && s[i-2] == '\\' {
-			// This space is escaped; stop stripping here.
+		escaped := false
+		for j := i - 1; j > 0 && s[j-1] == '\\'; j-- {
+			escaped = !escaped
+		}
+		if escaped {
 			break
 		}
 		i--
