@@ -488,10 +488,18 @@ func (m *Matcher) findMatch(pathSegs []string, isDir bool) int {
 
 func findPattern(patterns []pattern, segs []string, isDir bool) int {
 	lastSeg := segs[len(segs)-1]
+	var lastByte byte
+	if len(lastSeg) > 0 {
+		lastByte = lastSeg[len(lastSeg)-1]
+	}
 	for i := len(patterns) - 1; i >= 0; i-- {
 		p := &patterns[i]
-		if p.literalSuffix != "" && !strings.HasSuffix(lastSeg, p.literalSuffix) {
-			continue
+		if suf := p.literalSuffix; suf != "" {
+			// Last-byte guard first to avoid a memequal call on the
+			// common reject.
+			if len(lastSeg) < len(suf) || lastByte != suf[len(suf)-1] || !strings.HasSuffix(lastSeg, suf) {
+				continue
+			}
 		}
 		if matchPattern(p, segs, isDir) {
 			return i
