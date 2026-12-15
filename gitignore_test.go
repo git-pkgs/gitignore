@@ -2700,6 +2700,16 @@ func TestWalkFrom(t *testing.T) {
 			t.Errorf("WalkFrom should not yield %q", noWant)
 		}
 	}
+
+	// A dropped stat check still errors via ReadDir, so check the callback.
+	called := false
+	err = gitignore.WalkFrom(root, "missing", func(string, os.DirEntry) error {
+		called = true
+		return nil
+	})
+	if err == nil || called {
+		t.Errorf("WalkFrom(missing) = err %v, called %v; want error and no callback", err, called)
+	}
 }
 
 func TestWalkFromLoadsIntermediateGitignore(t *testing.T) {
@@ -2709,19 +2719,19 @@ func TestWalkFromLoadsIntermediateGitignore(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, ".git", "info"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte(""), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("*.log\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
 
-	for _, dir := range []string{"src", "src/pkg"} {
+	for _, dir := range []string{"src", "src/pkg", "src/pkg/tmp"} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0755); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(root, "src", ".gitignore"), []byte("*.tmp\n"), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "src", ".gitignore"), []byte("*.tmp\npkg/tmp/\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range []string{"src/pkg/lib.go", "src/pkg/cache.tmp"} {
+	for _, f := range []string{"src/pkg/lib.go", "src/pkg/cache.tmp", "src/pkg/tmp/drop.go", "src/pkg/trace.log"} {
 		if err := os.WriteFile(filepath.Join(root, f), []byte("x"), 0644); err != nil {
 			t.Fatal(err)
 		}
@@ -2744,8 +2754,10 @@ func TestWalkFromLoadsIntermediateGitignore(t *testing.T) {
 	if !got["src/pkg/lib.go"] {
 		t.Error("WalkFrom should yield src/pkg/lib.go")
 	}
-	if got["src/pkg/cache.tmp"] {
-		t.Error("WalkFrom should not yield src/pkg/cache.tmp (ignored by src/.gitignore)")
+	for _, path := range []string{"src/pkg/cache.tmp", "src/pkg/tmp", "src/pkg/tmp/drop.go", "src/pkg/trace.log"} {
+		if got[path] {
+			t.Errorf("WalkFrom should not yield %q", path)
+		}
 	}
 }
 
