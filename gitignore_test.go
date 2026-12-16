@@ -2714,6 +2714,9 @@ func TestWalkFrom(t *testing.T) {
 
 func TestWalkFromLoadsIntermediateGitignore(t *testing.T) {
 	t.Setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", t.TempDir())
 
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, ".git", "info"), 0755); err != nil {
